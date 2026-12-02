@@ -43,7 +43,7 @@ Tudo fica no projeto único `DuoRico.Pro/`:
 | `Components/Shared` | Componentes reutilizáveis: tabela e formulário de transação, widgets, `MoneyField`, `PeriodSelector` |
 | `Components/Layout` | `MainLayout`, `AuthLayout`, navegação (`NavMenu`, `BottomNav`), `UserMenu`, tema |
 | `Components/Account` | Fluxos do Identity (login, cadastro, 2FA, gestão da conta, vínculo de casal) |
-| `Services` | Regras de aplicação: `TransactionService`, `EmergencyFundService`, `CoupleService`, `CurrentUserService`, envio de e-mail |
+| `Services` | Regras de aplicação: `TransactionService`, `EmergencyFundService`, `CoupleService`, `CurrentUserService`, envio de e-mail; estado de UI por circuito: `ThemeService`, `MoneyVisibilityService` (olho "master" dos valores) |
 | `Repositories` | Acesso a dados: `TransactionRepository`, `EmergencyFundRepository` |
 | `Interfaces` | Contratos dos services e repositórios (injeção de dependência) |
 | `Models` | Entidades de domínio com validação própria: `Transaction`, `EmergencyFund` |

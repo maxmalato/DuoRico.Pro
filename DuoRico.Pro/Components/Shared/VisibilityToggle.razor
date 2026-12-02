@@ -1,0 +1,19 @@
+@* Botão de olho para mostrar/ocultar valores em R$. O estado fica no componente pai (@bind-Visible),
+   que decide quais valores cada botão controla. *@
+<MudIconButton Icon="@(Visible ? Icons.Material.Rounded.VisibilityOff : Icons.Material.Rounded.Visibility)"
+               Size="Size.Small"
+               Color="Color.Inherit"
+               Class="visibility-toggle"
+               OnClick="ToggleAsync"
+               aria-label="@($"{(Visible ? "Ocultar" : "Mostrar")} {Label}")"
+               aria-pressed="@(Visible ? "true" : "false")" />
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+
+    // Complemento do aria-label: "Mostrar {Label}" / "Ocultar {Label}"
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    private Task ToggleAsync() => VisibleChanged.InvokeAsync(!Visible);
+}

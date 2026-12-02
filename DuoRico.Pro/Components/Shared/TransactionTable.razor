@@ -1,9 +1,10 @@
-@using System.Globalization
 @using DuoRico.Pro.Constants
 @using DuoRico.Pro.Models
 @using DuoRico.Pro.Helpers
+@using DuoRico.Pro.Services
 
 @inject ITransactionService TransactionService
+@inject MoneyVisibilityService MoneyVisibility
 @inject ICurrentUserService CurrentUser
 @inject IDialogService DialogService
 @inject IBrowserViewportService BrowserViewport
@@ -12,6 +13,7 @@
 
 <PageHeader Title="@PageTitle" Subtitle="@($"{DateHelpers.GetMonthName(_selectedMonth)} de {_selectedYear}")" Icon="@Icon" IconColor="@ThemeColor">
     <Actions>
+        <MasterVisibilityToggle OnChanged="SetAllVisible" />
         <PeriodSelector @bind-Month="_selectedMonth"
                         @bind-Year="_selectedYear"
                         IsLoading="_isLoading"
@@ -22,16 +24,25 @@
 @* RESUMO DO MÊS *@
 <div class="summary-grid mb-4">
     <div class="summary-item surface-card">
-        <span class="summary-label">Total</span>
-        <span class="summary-value" style="color: var(--mud-palette-@ColorName)">@_totalAmount.ToString("C", _culture)</span>
+        <div class="summary-label-row">
+            <span class="summary-label">Total</span>
+            <VisibilityToggle @bind-Visible="_totalVisible" Label="@($"total de {PageTitle.ToLowerInvariant()}")" />
+        </div>
+        <span class="summary-value" style="color: var(--mud-palette-@ColorName)">@MoneyFormat.Format(_totalAmount, _totalVisible)</span>
     </div>
     <div class="summary-item surface-card">
-        <span class="summary-label">@PaidLabel</span>
-        <span class="summary-value">@_totalPaid.ToString("C", _culture)</span>
+        <div class="summary-label-row">
+            <span class="summary-label">@PaidLabel</span>
+            <VisibilityToggle @bind-Visible="_paidVisible" Label="@($"total {PaidLabel.ToLowerInvariant()}")" />
+        </div>
+        <span class="summary-value">@MoneyFormat.Format(_totalPaid, _paidVisible)</span>
     </div>
     <div class="summary-item surface-card">
-        <span class="summary-label">Pendente</span>
-        <span class="summary-value">@_totalUnpaid.ToString("C", _culture)</span>
+        <div class="summary-label-row">
+            <span class="summary-label">Pendente</span>
+            <VisibilityToggle @bind-Visible="_unpaidVisible" Label="total pendente" />
+        </div>
+        <span class="summary-value">@MoneyFormat.Format(_totalUnpaid, _unpaidVisible)</span>
     </div>
 </div>
 
@@ -99,7 +110,7 @@
                             OnClick="@(() => TogglePaymentStatusAsync(context))" />
             </MudTd>
             <MudTd Style="text-align: right">
-                <span class="tx-amount" style="color: var(--mud-palette-@ColorName)">@context.Amount.ToString("C", _culture)</span>
+                <span class="tx-amount" style="color: var(--mud-palette-@ColorName)">@MoneyFormat.Format(context.Amount, _totalVisible)</span>
             </MudTd>
             <MudTd>@RowActions(context)</MudTd>
         </RowTemplate>
@@ -145,7 +156,7 @@
                         </div>
                     </div>
                     <div class="tx-side">
-                        <span class="tx-amount" style="color: var(--mud-palette-@ColorName)">@t.Amount.ToString("C", _culture)</span>
+                        <span class="tx-amount" style="color: var(--mud-palette-@ColorName)">@MoneyFormat.Format(t.Amount, _totalVisible)</span>
                         <StatusChip IsPaid="@t.IsPaid" Type="@Type" Disabled="@(_togglingId == t.Id)"
                                     OnClick="@(() => TogglePaymentStatusAsync(t))" />
                     </div>
@@ -181,10 +192,13 @@
     private bool _isLoading = true;
     private string _searchString = "";
     private Guid? _togglingId;
-    private CultureInfo _culture = CultureInfo.GetCultureInfo("pt-BR");
     private List<TransactionDto> _transactions = new();
     private List<TransactionDto> _filtered = new();
     private decimal _totalAmount, _totalPaid, _totalUnpaid;
+
+    // Cada card tem o seu botão; ao abrir a página, todos seguem o olho "master".
+    // Os valores das linhas seguem o Total, já que somados revelariam o total.
+    private bool _totalVisible, _paidVisible, _unpaidVisible;
 
     private bool IsIncome => Type == TransactionType.Income;
     private string SingularName => IsIncome ? "receita" : "despesa";
@@ -226,6 +240,8 @@
 
     protected override async Task OnInitializedAsync()
     {
+        SetAllVisible(MoneyVisibility.ShowAll);
+
         var currentUser = await CurrentUser.GetAsync();
 
         if (currentUser?.CoupleId is { } coupleId)
@@ -262,6 +278,12 @@
         _transactions = transactions;
         CalculateSummaries();
         ApplyFilter();
+    }
+
+    // Olho "master": define todos os cards de uma vez (os já visíveis continuam visíveis ao mostrar)
+    private void SetAllVisible(bool visible)
+    {
+        _totalVisible = _paidVisible = _unpaidVisible = visible;
     }
 
     private void CalculateSummaries()

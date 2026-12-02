@@ -1,0 +1,28 @@
+@using DuoRico.Pro.Services
+
+@inject MoneyVisibilityService MoneyVisibility
+
+@* Olho "master": mostra/oculta todas as áreas da página de uma vez (define, não inverte cada uma).
+   O estado fica no MoneyVisibilityService e vale para as outras páginas do circuito. *@
+<div class="master-visibility surface-card">
+    <MudTooltip Text="@ActionLabel">
+        <MudIconButton Icon="@(MoneyVisibility.ShowAll ? Icons.Material.Rounded.VisibilityOff : Icons.Material.Rounded.Visibility)"
+                       Size="Size.Small"
+                       OnClick="ToggleAsync"
+                       aria-label="@ActionLabel"
+                       aria-pressed="@(MoneyVisibility.ShowAll ? "true" : "false")" />
+    </MudTooltip>
+</div>
+
+@code {
+    // Recebe o novo estado para aplicar em todas as áreas da página
+    [Parameter] public EventCallback<bool> OnChanged { get; set; }
+
+    private string ActionLabel => MoneyVisibility.ShowAll ? "Ocultar todos os valores" : "Mostrar todos os valores";
+
+    private Task ToggleAsync()
+    {
+        MoneyVisibility.ShowAll = !MoneyVisibility.ShowAll;
+        return OnChanged.InvokeAsync(MoneyVisibility.ShowAll);
+    }
+}

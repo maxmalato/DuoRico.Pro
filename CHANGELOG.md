@@ -6,6 +6,14 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Botão de olho para mostrar/ocultar valores em R$, com estado independente em cada área. Os valores começam ocultos após o login e no F5.
+  - **Olho "master":** fica ao lado do período (no celular, em cima dele) e mostra ou oculta todas as áreas da página de uma vez. Ele não inverte cada área: ao mostrar todos, as que já estavam visíveis continuam visíveis. O estado se mantém ao trocar de período e de página, e cada página abre com todas as áreas no estado do master.
+  - **Dashboard:** saldo (inclui o percentual da receita comprometida), receitas, despesas (inclui "Últimas despesas"), reserva de emergência e uso do cartão. No uso do cartão, o percentual e a barra continuam visíveis.
+  - **Receitas e Despesas:** Total (inclui o valor de cada lançamento), Pago/Recebido e Pendente.
+  - O valor oculto é trocado por `R$ ••••••` no servidor e não aparece no HTML.
+
 ## [1.0.2] - 2026-10-29
 
 ### Corrigido

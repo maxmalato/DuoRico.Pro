@@ -5,18 +5,20 @@
 @using DuoRico.Pro.Components.Shared
 @using DuoRico.Pro.Constants
 @using Microsoft.AspNetCore.Authorization
-@using System.Globalization
 @using DuoRico.Pro.Models
 @using DuoRico.Pro.Helpers
+@using DuoRico.Pro.Services
 
 @inject ITransactionService TransactionService
 @inject IEmergencyFundService EmergencyFundService
 @inject ICurrentUserService CurrentUser
+@inject MoneyVisibilityService MoneyVisibility
 
 <PageTitle>Duo Rico Pro - Dashboard</PageTitle>
 
 <PageHeader Title="Visão geral" Subtitle="@($"{MonthName} de {_selectedYear}")" Icon="@Icons.Material.Rounded.SpaceDashboard">
     <Actions>
+        <MasterVisibilityToggle OnChanged="SetAllVisible" />
         <PeriodSelector @bind-Month="_selectedMonth"
                         @bind-Year="_selectedYear"
                         IsLoading="_isLoading"
@@ -29,7 +31,10 @@
     <MudItem xs="12" md="4">
         <div class="kpi-card kpi-hero">
             <div class="d-flex align-center justify-space-between">
-                <span class="kpi-label">Saldo do mês</span>
+                <div class="kpi-label-row">
+                    <span class="kpi-label">Saldo do mês</span>
+                    <VisibilityToggle @bind-Visible="_balanceVisible" Label="saldo do mês" />
+                </div>
                 <MudIcon Icon="@Icons.Material.Rounded.AccountBalanceWallet" />
             </div>
             @if (_isLoading)
@@ -38,7 +43,7 @@
             }
             else
             {
-                <span class="kpi-value">@_summary.Balance.ToString("C", Culture)</span>
+                <span class="kpi-value">@MoneyFormat.Format(_summary.Balance, _balanceVisible)</span>
             }
             <span class="kpi-caption">@BalanceCaption</span>
         </div>
@@ -47,7 +52,10 @@
     <MudItem xs="6" md="4">
         <div class="kpi-card surface-card">
             <div class="d-flex align-center justify-space-between">
-                <span class="kpi-label">Receitas</span>
+                <div class="kpi-label-row">
+                    <span class="kpi-label">Receitas</span>
+                    <VisibilityToggle @bind-Visible="_incomeVisible" Label="receitas do mês" />
+                </div>
                 <span class="kpi-icon tonal-success"><MudIcon Icon="@Icons.Material.Rounded.TrendingUp" Size="Size.Small" /></span>
             </div>
             @if (_isLoading)
@@ -56,7 +64,7 @@
             }
             else
             {
-                <span class="kpi-value">@_summary.TotalIncome.ToString("C", Culture)</span>
+                <span class="kpi-value">@MoneyFormat.Format(_summary.TotalIncome, _incomeVisible)</span>
             }
             <a href="incomes" class="kpi-link">Ver receitas</a>
         </div>
@@ -65,7 +73,10 @@
     <MudItem xs="6" md="4">
         <div class="kpi-card surface-card">
             <div class="d-flex align-center justify-space-between">
-                <span class="kpi-label">Despesas</span>
+                <div class="kpi-label-row">
+                    <span class="kpi-label">Despesas</span>
+                    <VisibilityToggle @bind-Visible="_expenseVisible" Label="despesas do mês" />
+                </div>
                 <span class="kpi-icon tonal-error"><MudIcon Icon="@Icons.Material.Rounded.TrendingDown" Size="Size.Small" /></span>
             </div>
             @if (_isLoading)
@@ -74,7 +85,7 @@
             }
             else
             {
-                <span class="kpi-value">@_summary.TotalExpense.ToString("C", Culture)</span>
+                <span class="kpi-value">@MoneyFormat.Format(_summary.TotalExpense, _expenseVisible)</span>
             }
             <a href="expenses" class="kpi-link">Ver despesas</a>
         </div>
@@ -82,12 +93,13 @@
 </MudGrid>
 
 <EmergencyFundWidget @bind-Fund="InitialEmergencyFund"
+                     @bind-Visible="_fundVisible"
                      IsLoading="_isFundLoading"
                      CoupleId="_currentCoupleId"
                      UserId="@_currentUserId" />
 
 @* REGRA DOS 10% NO CARTÃO DE CRÉDITO *@
-<CreditCardHealthWidget TotalIncome="_summary.TotalIncome" Transactions="_monthlyTransactions" />
+<CreditCardHealthWidget TotalIncome="_summary.TotalIncome" Transactions="_monthlyTransactions" @bind-Visible="_cardVisible" />
 
 @* ÚLTIMAS DESPESAS *@
 <section class="surface-card" aria-labelledby="latest-expenses-title">
@@ -139,7 +151,7 @@
                         </div>
                     </div>
                     <div class="tx-side">
-                        <span class="tx-amount">@expense.Amount.ToString("C", Culture)</span>
+                        <span class="tx-amount">@MoneyFormat.Format(expense.Amount, _expenseVisible)</span>
                         <StatusChip IsPaid="@expense.IsPaid" Type="TransactionType.Expense" />
                     </div>
                 </div>
@@ -149,8 +161,6 @@
 </section>
 
 @code {
-    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("pt-BR");
-
     private int _selectedMonth = DateTime.Now.AddMonths(1).Month;
     private int _selectedYear = DateTime.Now.AddMonths(1).Year;
 
@@ -160,6 +170,13 @@
     private bool _isFundLoading = true;
 
     private TransactionSummaryDto _summary = new();
+
+    // Cada área tem o seu botão; ao abrir a página, todas seguem o olho "master"
+    private bool _balanceVisible;
+    private bool _incomeVisible;
+    private bool _expenseVisible;
+    private bool _fundVisible;
+    private bool _cardVisible;
 
     // Lista Real de Despesas
     private List<TransactionDto> _latestExpenses = new();
@@ -179,12 +196,15 @@
 
     private string MonthName => DateHelpers.GetMonthName(_selectedMonth);
 
-    private string BalanceCaption => _summary.TotalIncome > 0
+    // O percentual revela a proporção entre receita e despesa, então segue o botão do saldo
+    private string BalanceCaption => _balanceVisible && _summary.TotalIncome > 0
         ? $"{_summary.TotalExpense / _summary.TotalIncome:P0} da receita comprometida"
         : "Receitas menos despesas do mês";
 
     protected override async Task OnInitializedAsync()
     {
+        SetAllVisible(MoneyVisibility.ShowAll);
+
         var currentUser = await CurrentUser.GetAsync();
 
         if (currentUser?.CoupleId is { } coupleId)
@@ -218,6 +238,12 @@
         {
             _isLoading = false;
         }
+    }
+
+    // Olho "master": define todas as áreas de uma vez (as já visíveis continuam visíveis ao mostrar)
+    private void SetAllVisible(bool visible)
+    {
+        _balanceVisible = _incomeVisible = _expenseVisible = _fundVisible = _cardVisible = visible;
     }
 
     private void ApplyData(List<TransactionDto> transactions)

@@ -1,4 +1,5 @@
 @using System.Globalization
+@using DuoRico.Pro.Helpers
 
 @inject IEmergencyFundService EmergencyFundService
 @inject IDialogService DialogService
@@ -14,7 +15,10 @@
                 <MudIcon Icon="@Icons.Material.Rounded.Savings" />
             </span>
             <div>
-                <MudText Typo="Typo.h6" id="emergency-fund-title">Reserva de emergência</MudText>
+                <div class="kpi-label-row">
+                    <MudText Typo="Typo.h6" id="emergency-fund-title">Reserva de emergência</MudText>
+                    <VisibilityToggle Visible="Visible" VisibleChanged="VisibleChanged" Label="reserva de emergência" />
+                </div>
                 <MudText Typo="Typo.caption" Class="mud-text-secondary">Não entra no saldo do mês</MudText>
             </div>
         </div>
@@ -35,7 +39,7 @@
     }
     else
     {
-        <span class="kpi-value">@Amount.ToString("C", Culture)</span>
+        <span class="kpi-value">@MoneyFormat.Format(Amount, Visible)</span>
     }
 
     @if (UpdatedCaption is { } caption)
@@ -52,6 +56,10 @@
     [Parameter] public bool IsLoading { get; set; }
     [Parameter] public Guid CoupleId { get; set; }
     [Parameter] public string UserId { get; set; } = "";
+
+    // Mostrar/ocultar o valor: o estado fica no Dashboard, que também aplica o olho "master"
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
 
     private bool _isSaving;
 

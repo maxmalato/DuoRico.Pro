@@ -1,5 +1,5 @@
 @using DuoRico.Pro.Models
-@using System.Globalization
+@using DuoRico.Pro.Helpers
 
 <section class="surface-card pa-4 pa-sm-5 mb-6" aria-labelledby="card-usage-title">
     <div class="d-flex flex-wrap align-center justify-space-between gap-3 mb-3">
@@ -8,7 +8,10 @@
                 <MudIcon Icon="@Icons.Material.Rounded.CreditCard" />
             </span>
             <div>
-                <MudText Typo="Typo.h6" id="card-usage-title">Uso do cartão</MudText>
+                <div class="kpi-label-row">
+                    <MudText Typo="Typo.h6" id="card-usage-title">Uso do cartão</MudText>
+                    <VisibilityToggle Visible="Visible" VisibleChanged="VisibleChanged" Label="uso do cartão" />
+                </div>
                 <MudText Typo="Typo.caption" Class="mud-text-secondary">Limite seguro: 10% da receita do mês</MudText>
             </div>
         </div>
@@ -19,8 +22,8 @@
     </div>
 
     <div class="d-flex align-baseline flex-wrap gap-1 mb-2">
-        <span class="kpi-value">@_creditCardTotal.ToString("C", _culture)</span>
-        <MudText Typo="Typo.body2" Class="mud-text-secondary">de @_creditCardLimit.ToString("C", _culture)</MudText>
+        <span class="kpi-value">@MoneyFormat.Format(_creditCardTotal, Visible)</span>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">de @MoneyFormat.Format(_creditCardLimit, Visible)</MudText>
     </div>
 
     <MudProgressLinear Color="@_statusColor"
@@ -37,11 +40,11 @@
         }
         else if (_progressBarValue > 100)
         {
-            @($"{_progressBarValue:F0}% do limite · {(_creditCardTotal - _creditCardLimit).ToString("C", _culture)} acima")
+            @($"{_progressBarValue:F0}% do limite · {MoneyFormat.Format(_creditCardTotal - _creditCardLimit, Visible)} acima")
         }
         else
         {
-            @($"{_progressBarValue:F0}% do limite · {(_creditCardLimit - _creditCardTotal).ToString("C", _culture)} disponíveis")
+            @($"{_progressBarValue:F0}% do limite · {MoneyFormat.Format(_creditCardLimit - _creditCardTotal, Visible)} disponíveis")
         }
     </MudText>
 </section>
@@ -52,6 +55,11 @@
     [Parameter] public decimal TotalIncome { get; set; }
     [Parameter] public IEnumerable<TransactionDto> Transactions { get; set; } = new List<TransactionDto>();
 
+    // Mostrar/ocultar os valores em R$ (o percentual e a barra continuam visíveis);
+    // o estado fica no Dashboard, que também aplica o olho "master"
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+
     // Variáveis internas para cálculo
     private decimal _creditCardTotal = 0;
     private decimal _creditCardLimit = 0;
@@ -59,7 +67,6 @@
     private Color _statusColor = Color.Success;
     private string _statusIcon = Icons.Material.Rounded.CheckCircle;
     private string _statusLabel = "";
-    private CultureInfo _culture = CultureInfo.GetCultureInfo("pt-BR");
 
     // Sempre que o Dashboard passar dados novos, esse método recalcula tudo
     protected override void OnParametersSet()
